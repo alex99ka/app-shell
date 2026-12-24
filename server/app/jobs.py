@@ -94,11 +94,19 @@ def new_items(state: dict) -> None:
 
 
 def new_release(state: dict) -> None:
+    # GitHub allows a home connection 60 unsigned calls an hour, shared with the
+    # phones' own update checks. Asking "changed since this ETag?" costs nothing
+    # when the answer is 304, so polling every minute no longer uses them up.
+    headers = {"Accept": "application/vnd.github+json"}
+    if state.get("releases_etag"):
+        headers["If-None-Match"] = state["releases_etag"]
     r = requests.get(
         f"https://api.github.com/repos/{os.environ['GITHUB_REPO']}/releases?per_page=5",
-        headers={"Accept": "application/vnd.github+json"},
+        headers=headers,
         timeout=20,
     )
+    if r.status_code == 304:
+        return
     r.raise_for_status()
     releases = [x for x in r.json() if not x.get("draft")]
     if not releases:
@@ -110,12 +118,15 @@ def new_release(state: dict) -> None:
         key = f"{tag}:{'pre' if pre else 'full'}"
         if seen.get(key):
             continue
-        seen[key] = True
         if not state.get("releases_primed"):
+            seen[key] = True
             continue  # first run: remember what exists, announce nothing
         people = [(uid, u) for uid, u in users() if not pre or (u.get("email") or "").lower() in early]
+        seen[key] = True  # before sending: a push that fails halfway must not repeat every minute
         send_to(people, "updates", f"גרסה {tag} של {APP}", "מתעדכנת לבד ברקע. פותחים כדי לראות מה חדש.")
     state["releases_primed"] = True
+    # Last: if anything above failed, the next check gets the full answer again, not a 304.
+    state["releases_etag"] = r.headers.get("ETag", "")
 
 
 def forward_reports(state: dict) -> None:
