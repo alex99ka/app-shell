@@ -11,14 +11,16 @@ import '../core/home_widgets.dart';
 import '../core/lock.dart';
 import '../core/notifications.dart';
 import '../core/tour.dart';
+import '../core/undo.dart';
 import '../core/update.dart';
 import '../core/web_update.dart';
 import 'settings_page.dart';
 import 'skeleton.dart';
+import 'undo_controls.dart';
 import 'update_banner.dart';
 
 /// The example feature: one shared list. It exists to show every UI standard
-/// working (skeleton, quick add, long-press menu, undo, pull to refresh,
+/// working (skeleton, quick add, long-press menu, undo and redo, pull to refresh,
 /// empty state) and to be replaced by the real app's screens.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -103,35 +105,44 @@ class _HomeScreenState extends State<HomeScreen> {
     _widgetTaps?.cancel();
     _add.dispose();
     _addFocus.dispose();
+    UndoStack.instance.clear(); // signed out, or too old to write
     super.dispose();
   }
 
-  Future<void> _addItem(String text) async {
+  /// Every change goes through here, so it can be undone and redone. Not
+  /// awaited: Firestore applies it locally at once and queues it offline.
+  void _change(UndoStep step, String failed) {
+    final messenger = ScaffoldMessenger.of(context);
+    UndoStack.instance.run(step).catchError((Object e) => showError(messenger, e, failed));
+  }
+
+  void _addItem(String text) {
     final title = text.trim();
     if (title.isEmpty) return;
     _add.clear();
     final u = FirebaseAuth.instance.currentUser!;
-    // Not awaited: Firestore applies it locally at once and queues it offline.
-    _items.add({
+    _change(UndoStep.add('הוספת "$title"', _items.doc(), {
       'title': title,
       'done': false,
       'by': u.uid,
       'byName': u.displayName,
       'createdAt': FieldValue.serverTimestamp(),
-    }).catchError((Object e) {
-      if (mounted) showError(ScaffoldMessenger.of(context), e, 'ההוספה נכשלה');
-      return _items.doc();
-    });
+    }), 'ההוספה נכשלה');
   }
 
   /// Delete now, undo for 5 seconds: no confirm dialog for what can be undone.
   void _delete(QueryDocumentSnapshot<Map<String, dynamic>> doc) {
     final data = doc.data();
-    doc.reference.delete();
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+    final step = UndoStep.delete('מחיקת "${data['title']}"', doc.reference, data);
+    _change(step, 'המחיקה נכשלה');
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.showSnackBar(SnackBar(
+      persist: false, // with a button, the default is to stay
       duration: const Duration(seconds: 5),
       content: Text('"${data['title']}" נמחק'),
-      action: SnackBarAction(label: 'ביטול', onPressed: () => doc.reference.set(data)),
+      action: SnackBarAction(label: 'ביטול', onPressed: () => UndoStack.instance
+          .undo(step)
+          .catchError((Object e) => showError(messenger, e, 'הביטול נכשל'))),
     ));
   }
 
@@ -148,7 +159,9 @@ class _HomeScreenState extends State<HomeScreen> {
         ],
       ),
     );
-    if (title != null && title.trim().isNotEmpty) doc.reference.update({'title': title.trim()});
+    if (!mounted || title == null || title.trim().isEmpty || title.trim() == doc['title']) return;
+    _change(UndoStep.edit('עריכת "${doc['title']}"', doc.reference, doc.data(), {'title': title.trim()}),
+        'העריכה נכשלה');
   }
 
   void _menu(QueryDocumentSnapshot<Map<String, dynamic>> doc) => showModalBottomSheet<void>(
@@ -181,6 +194,7 @@ class _HomeScreenState extends State<HomeScreen> {
       appBar: AppBar(
         title: const Text(AppConfig.name),
         actions: [
+          const TourTarget('home.undo', child: UndoButtons()),
           TourTarget(
             'settings',
             child: IconButton(
@@ -248,7 +262,9 @@ class _HomeScreenState extends State<HomeScreen> {
                           final d = docs[i];
                           final tile = CheckboxListTile(
                             value: d['done'] == true,
-                            onChanged: (v) => d.reference.update({'done': v}),
+                            onChanged: (v) => _change(
+                                UndoStep.edit('סימון "${d['title']}"', d.reference, d.data(), {'done': v}),
+                                'הסימון נכשל'),
                             title: Text('${d['title']}'),
                             subtitle: d['by'] != FirebaseAuth.instance.currentUser?.uid
                                 ? Text('נוסף ע״י ${d.data()['byName'] ?? ''}')

@@ -150,7 +150,8 @@ class _AppLockState extends State<AppLock> {
   @override
   Widget build(BuildContext context) => Stack(
         children: [
-          widget.child, // keeps its state under the lock
+          // Keeps its state under the lock, but gets no keys (typing, Ctrl+Z).
+          ExcludeFocus(excluding: _locked, child: widget.child),
           if (_locked)
             Positioned.fill(
               child: Scaffold(

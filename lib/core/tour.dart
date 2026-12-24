@@ -120,6 +120,11 @@ final fullTour = <TourStep>[
     optional: true,
   ),
   const TourStep(
+    'טעיתם?',
+    'החצים מבטלים את השינוי האחרון ומבצעים אותו שוב. במקלדת: Ctrl+Z ו-Ctrl+Y.',
+    target: 'home.undo',
+  ),
+  const TourStep(
     'הגדרות',
     'לחצו על גלגל השיניים.',
     target: 'settings',

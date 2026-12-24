@@ -87,6 +87,11 @@ test('items: update touches only title and done; delete for the allowed', async 
   await assertSucceeds(deleteDoc(doc(db(ALEX), 'items/one')));
 });
 
+test('items: undo restores a deleted item, also another member\'s, under its id', async () => {
+  await assertSucceeds(deleteDoc(doc(db(ALEX), 'items/one')));
+  await assertSucceeds(setDoc(doc(db(ALEX), 'items/one'), { ...item, by: 'avital', byName: 'Avital' }));
+});
+
 test('reports: create-only, own uid', async () => {
   const r = collection(db(ALEX), 'reports');
   await assertSucceeds(addDoc(r, { uid: 'alex', text: 'בעיה' }));

@@ -19,6 +19,7 @@ import 'core/web_update.dart';
 import 'firebase_options.dart';
 import 'ui/gates.dart';
 import 'ui/theme.dart';
+import 'ui/undo_controls.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -122,7 +123,7 @@ class _AppState extends State<App> {
               return false; // Firebase never started
             }
           },
-          child: TourLayer(child: screens!),
+          child: UndoKeys(child: TourLayer(child: screens!)),
         ),
       ),
     );
