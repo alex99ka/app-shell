@@ -55,7 +55,7 @@ Then the one-time setup below, in order. Everything is on free tiers.
 Android / Windows / Web ── Firebase Auth (Google) · Firestore (rules = backend) · FCM
         │  updates                                   ▲
         ▼                                            │ Admin SDK
-GitHub Releases ◄── release.yml (tag)        Pi: server/ (Docker, Tailscale Funnel)
+GitHub Releases ◄── release.yml (tag)   Homelab: server/ (Docker, Tailscale Funnel)
   prerelease → early users                     /health · /report → Telegram
   promote.yml → everyone + live web            pushes · daily Drive backup
 ```
@@ -86,7 +86,7 @@ GitHub Releases ◄── release.yml (tag)        Pi: server/ (Docker, Tailscal
 | GitHub Actions, Releases | Free for a public repo | CI, builds, downloads. |
 | GitHub API | 60 unauthenticated calls an hour per IP | The update check: at start and at most every 6 hours. |
 | Drive | The account's own space | One JSON a day, 30 kept. |
-| Pi | Electricity | `server/`. |
+| Homelab | Electricity | `server/`. |
 
 ## Security
 
@@ -94,7 +94,7 @@ GitHub Releases ◄── release.yml (tag)        Pi: server/ (Docker, Tailscal
   and deny in the emulator. The allowlist is `config/access.emails`, read by
   the rules, the app and the server alike.
 - **Secrets are never in the repo**: keystores in `~/.keystores`, the server's
-  key and `.env` on the Pi (mode 600). `.gitignore` blocks them as a backstop.
+  key and `.env` on the homelab (mode 600). `.gitignore` blocks them as a backstop.
   The Firebase config files are public by design.
 - **Service accounts** get one job each: the server's (*Cloud Datastore User* +
   *Firebase Cloud Messaging API Admin*), Hosting deploys (*Firebase Hosting
@@ -130,11 +130,14 @@ Rules changes are deployed **before** the tag.
 
 ## The home server (`server/`)
 
-FastAPI in Docker on the Pi, published by Tailscale Funnel. On the Pi:
+FastAPI in Docker on the homelab (x86_64 Debian; it replaced the Raspberry Pi
+in December 2026), published by Tailscale Funnel. Build the image there, not on
+the PC, and keep `restart:` in the compose file: the server's daily check expects
+it. Don't deploy between 02:30 and 03:45, when it backs itself up. On the homelab:
 
 ```sh
 mkdir -p ~/docker/<slug>/data && cd ~/docker/<slug>
-# from the PC: git archive HEAD:server | ssh pi5 "tar -x -C ~/docker/<slug>"
+# from the PC: git archive HEAD:server | ssh <homelab> "tar -x -C ~/docker/<slug>"
 nano .env   # GOOGLE_CLOUD_PROJECT, GITHUB_REPO, APP_NAME, PORT, TELEGRAM_*, DRIVE_*
 chmod 600 .env data/service-account.json
 docker compose up -d --build
@@ -142,7 +145,7 @@ docker compose up -d --build
 
 - Telegram: **every app uses the same shared bot**; don't make a new one.
   Copy `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` from another app's `.env` on
-  the Pi. Each message starts with `APP_NAME`, which is how you tell apps
+  the homelab. Each message starts with `APP_NAME`, which is how you tell apps
   apart. Servers only call `sendMessage`, never `getUpdates` or a webhook,
   because another service may be reading the bot's updates. Only the first
   time ever: create the bot with @BotFather, message it once, and read your chat

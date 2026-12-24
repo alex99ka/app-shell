@@ -1,4 +1,4 @@
-"""What the Pi does on its own, since Firebase's free plan has no Cloud
+"""What the home server does on its own, since Firebase's free plan has no Cloud
 Functions:
 
 - every minute: push "someone added X" to the other members, push a new

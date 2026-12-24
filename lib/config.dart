@@ -9,7 +9,7 @@ abstract final class AppConfig {
   /// Where releases (and so in-app updates) live: owner/repo, public.
   static const githubRepo = 'alex99ka/app-shell';
 
-  /// The Pi API (Tailscale Funnel URL), or empty when the app has no server.
+  /// The home server's API (Tailscale Funnel URL), or empty when the app has no server.
   /// Without it, problem reports go to the Firestore `reports` collection.
   static const serverUrl = String.fromEnvironment('SERVER_URL');
 

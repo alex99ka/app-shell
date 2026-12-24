@@ -4,7 +4,7 @@
 
 It opens Google's consent page in the browser (use a "Desktop app" OAuth
 client of the app's Firebase project), then prints the three lines to put in
-the Pi's .env. The scope is `drive.file`: the server can see and change only
+the server's .env. The scope is `drive.file`: the server can see and change only
 the files it creates itself. Standard library only.
 """
 
@@ -71,7 +71,7 @@ def main(client_id: str, client_secret: str) -> None:
         }
     ).encode()
     tokens = json.load(urllib.request.urlopen("https://oauth2.googleapis.com/token", body, timeout=30))
-    print("\nAdd to the Pi's .env (nano ~/docker/<app>/.env):\n")
+    print("\nAdd to the server's .env (nano ~/docker/<app>/.env):\n")
     print(f"DRIVE_CLIENT_ID={client_id}")
     print(f"DRIVE_CLIENT_SECRET={client_secret}")
     print(f"DRIVE_REFRESH_TOKEN={tokens['refresh_token']}")

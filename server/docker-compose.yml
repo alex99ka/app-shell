@@ -1,9 +1,9 @@
-# On the Pi: ~/docker/<app>/ holds this, .env (mode 600) and data/.
+# On the homelab: ~/docker/<app>/ holds this, .env (mode 600) and data/.
 services:
   api:
     build: .
     restart: unless-stopped
-    # Docker keeps logs forever by default; the Pi's disk is shared.
+    # Docker keeps logs forever by default; the server's disk is shared.
     logging:
       options:
         max-size: "10m"

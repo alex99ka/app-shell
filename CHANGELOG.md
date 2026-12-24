@@ -8,6 +8,9 @@ the "what's new" text inside the app, so write it for them, in Hebrew.
 
 ## [Unreleased]
 
+### Added
+- ביטול וביצוע שוב של כל שינוי: שני חצים למעלה, או Ctrl+Z ו-Ctrl+Y במקלדת.
+
 ## [0.1.0] - 2026-10-15
 
 ### Added

@@ -1,6 +1,6 @@
 """Messages to the builder's Telegram: problem reports and job failures. The
 bot is shared by every app (messages start with APP_NAME), so this only ever
-calls sendMessage. Token and chat id live only in the Pi's .env."""
+calls sendMessage. Token and chat id live only in the server's .env."""
 
 import logging
 import os
